@@ -1,41 +1,51 @@
 # MiniHoneypot: Intrusion Logger
 
-An educational, **low-interaction TCP honeypot** written in pure Python. It pretends to be a login service, records who connects and which username they try, flags repeated activity and turns the evidence into readable reports.
+**A decoy login service that records who connects, flags repeated activity and turns the evidence into an investigation report.**
 
-> **Educational project.** MiniHoneypot is a controlled learning tool, not a production SSH server. It listens on `127.0.0.1` by default, **never prompts for a password**, logs only the sanitized first token of the username line and never executes anything a client sends. Logs should still be treated as potentially sensitive (see [Password handling](#password-handling)).
+MiniHoneypot is an educational, low-interaction TCP honeypot written in pure Python. It shows a fake login prompt, logs the username each client tries, rate-limits persistent sources and never executes anything it receives. It listens on `127.0.0.1` by default, so the whole detection workflow can be studied safely on one machine.
 
-| Evidence | Status |
-|---|---|
-| Server, detection, rate limiting, reporting | **Verified live** over real TCP on loopback, Windows 11 |
-| Test suite | **Automated tests**: 125 collected, 123 pass and 2 skip on Windows |
-| Exposure to the internet | **Not deployed**, out of scope |
+[Results](#testing-and-results) · [Architecture](#architecture) · [Installation](#installation) · [Usage](#usage) · [Security](#security-considerations) · [Limitations](#known-limitations) · [Wazuh integration](#works-with-the-wazuh-lab)
+
+## At a glance
+
+| Measure | Result |
+| :-- | :-- |
+| **Automated tests** | 123 passed, 2 skipped (POSIX-only) on Windows 11 with Python 3.13 |
+| **Live demo** | 8 of 8 client scenarios passed over real TCP on loopback |
+| **Detection in the captured demo** | 37 connections, 1 repeated-activity alert, 7 connections refused by the rate limiter |
+| **Code checks** | `ruff` clean, `bandit` reported no issues |
+| **Runtime dependencies** | None beyond the Python standard library |
+| **Deployment status** | Verified on loopback only. **Not deployed** to the internet, which is out of scope |
 
 ![Repeated-activity warning raised while a burst of connections arrives](docs/screenshots/repeated-activity-warning.png)
 
-*Real server console during a test-client burst. All traffic is synthetic and local.*
+*Real server console during a test-client burst. The fifth connection within 60 seconds raises the warning. All traffic is synthetic and local.*
 
-## Contents
+> **Educational project.** MiniHoneypot is a controlled learning tool, not a production SSH server. It **never prompts for a password** and logs only the sanitized first token of the username line. Logs should still be treated as potentially sensitive (see [Password handling](#password-handling)).
 
+<details>
+<summary><b>Full contents</b></summary>
+
+- [At a glance](#at-a-glance)
 - [Project overview](#project-overview)
 - [Problem statement](#problem-statement)
-- [Features](#features)
-- [Technology stack](#technology-stack)
+- [Key features](#key-features)
 - [Architecture](#architecture)
+- [Technology stack](#technology-stack)
+- [Testing and results](#testing-and-results)
 - [Installation](#installation)
-- [Configuration](#configuration)
-- [Starting the server](#starting-the-server)
-- [Running the test client](#running-the-test-client)
-- [Generating reports](#generating-reports)
+- [Usage](#usage): [server](#starting-the-server), [test client](#running-the-test-client), [reports](#generating-reports), [configuration](#configuration)
 - [Sample output](#sample-output)
-- [Running the automated tests](#running-the-automated-tests)
+- [Works with the Wazuh lab](#works-with-the-wazuh-lab)
 - [Cybersecurity concepts explained](#cybersecurity-concepts-explained)
 - [Security considerations](#security-considerations)
 - [Known limitations](#known-limitations)
 - [Future improvements](#future-improvements)
+- [Documentation](#documentation)
 - [Project structure](#project-structure)
 - [License](#license)
 
----
+</details>
 
 ## Project overview
 
@@ -52,34 +62,25 @@ A **honeypot** is a decoy service. No real user should ever connect to it, so ev
 
 Internet-facing services are probed constantly by scanners and automated login attempts. Defenders need to answer simple questions quickly. Who is connecting? How often? Which account names are they guessing? Is one source being unusually persistent?
 
-Production intrusion-detection systems answer these at scale, but they are hard to learn from. MiniHoneypot shows the same ideas in under 2,000 lines of readable, commented and tested Python: network monitoring, event logging, rate limiting, repeated-activity detection and basic investigation reporting.
+Production intrusion-detection systems answer these at scale, but they are hard to learn from. MiniHoneypot shows the same ideas in about 2,000 lines of readable, commented and tested Python: network monitoring, event logging, rate limiting, repeated-activity detection and basic investigation reporting.
 
-## Features
+## Key features
 
 | Area | What it does |
-|---|---|
-| TCP listener | Multi-threaded `socketserver` listener, configurable host and port, IPv4 and IPv6 |
-| Safe defaults | Binds to `127.0.0.1`. A non-loopback address is refused unless you add `--allow-public` |
-| Simulated login | Configurable banner. Reads **one** username line and then always denies access |
-| No password prompt | Never asks for a password. Only the sanitized first token of the username line is logged; text after the first space, tab or `:` is discarded, so `root:secret` is logged as `root` |
-| Input safety | Byte limit, total-line deadline (stops slow "drip-feed" clients), Telnet/ANSI/control-character stripping, length cap |
-| Event logging | Thread-safe JSON Lines with UTC timestamps, session IDs, an allow-list of fields and size-based rotation |
-| Detection | Sliding-window detector raises one WARNING per IP per cooldown when connections reach a threshold |
-| Rate limiting | Per-IP sliding window. Excess connections are refused before the banner is shown |
-| Capacity limit | Caps simultaneous clients so a connection flood cannot create unlimited threads |
-| Graceful shutdown | Ctrl+C or SIGTERM stops accepting, closes live sessions, flushes logs and writes a summary event |
-| Reporting | Totals, unique IPs, top IPs and usernames, repeated usernames and connections, activity over time, input anomalies, suspicious-activity summaries. Output as text, Markdown or JSON |
-| Test client | Separate standalone script with 9 synthetic scenarios |
-| Tests | 125 automated tests (123 run on Windows, 2 are POSIX-signal only): unit, integration (real sockets) and end-to-end CLI |
-
-## Technology stack
-
-- **Python 3.9+**, standard library only (`socket`, `socketserver`, `threading`, `json`, `argparse`, `logging`, `dataclasses`)
-- **TCP sockets** for networking
-- **JSON / JSON Lines** for configuration and events
-- **unittest** for testing (pytest also works, but it is optional)
-- **Git / GitHub** for version control
-- No third-party runtime dependencies
+| :-- | :-- |
+| **TCP listener** | Multi-threaded `socketserver` listener, configurable host and port, IPv4 and IPv6 |
+| **Safe defaults** | Binds to `127.0.0.1`. A non-loopback address is refused unless you add `--allow-public` |
+| **Simulated login** | Configurable banner. Reads **one** username line and then always denies access |
+| **No password prompt** | Never asks for a password. Only the sanitized first token of the username line is logged; text after the first space, tab or `:` is discarded, so `root:secret` is logged as `root` |
+| **Input safety** | Byte limit, total-line deadline (stops slow "drip-feed" clients), Telnet/ANSI/control-character stripping, length cap |
+| **Event logging** | Thread-safe JSON Lines with UTC timestamps, session IDs, an allow-list of fields and size-based rotation |
+| **Detection** | Sliding-window detector raises one WARNING per IP per cooldown when connections reach a threshold |
+| **Rate limiting** | Per-IP sliding window. Excess connections are refused before the banner is shown |
+| **Capacity limit** | Caps simultaneous clients so a connection flood cannot create unlimited threads |
+| **Graceful shutdown** | Ctrl+C or SIGTERM stops accepting, closes live sessions, flushes logs and writes a summary event |
+| **Reporting** | Totals, unique IPs, top IPs and usernames, repeated usernames and connections, activity over time, input anomalies, suspicious-activity summaries. Output as text, Markdown or JSON |
+| **Test client** | Separate standalone script with 9 synthetic scenarios |
+| **Tests** | 125 automated tests (123 run on Windows, 2 are POSIX-signal only): unit, integration (real sockets) and end-to-end CLI |
 
 ## Architecture
 
@@ -109,6 +110,48 @@ sequenceDiagram
 ```
 
 More detail is in [docs/architecture.md](docs/architecture.md).
+
+## Technology stack
+
+| Area | Used |
+| :-- | :-- |
+| **Language** | Python 3.9+, standard library only (`socket`, `socketserver`, `threading`, `json`, `argparse`, `logging`, `dataclasses`) |
+| **Networking** | TCP sockets, IPv4 and IPv6 |
+| **Data** | JSON for configuration, JSON Lines for events |
+| **Testing** | `unittest`, with `pytest` optional |
+| **Code checks** | `ruff` for linting, `bandit` for static security scanning |
+| **Version control** | Git and GitHub |
+| **Runtime dependencies** | None from third parties |
+
+## Testing and results
+
+| Check | Environment | Result |
+| :-- | :-- | :-- |
+| Test suite (`pytest`) | Windows 11, Python 3.13 | 125 collected: 123 passed, 2 skipped |
+| Live demo (`tools/demo.py`) | Same, real TCP on loopback | 8 of 8 scenarios passed, server exit code 0 |
+| Lint (`ruff`) | Same | Clean |
+| Static security scan (`bandit`) | Same | No issues |
+
+An earlier build of 124 tests also ran on Linux with Python 3.9, 3.11, 3.12 and 3.13. The current version has not been re-run there.
+
+![Test client sending malformed input and a burst of connections](docs/screenshots/test-client.png)
+
+*The test client sends control characters, ANSI codes, invalid UTF-8 and shell syntax, then a 15-connection burst. The server handles each one safely.*
+
+**Bugs that testing found, now fixed**
+
+- **Slow shutdown on Windows.** `socket.shutdown()` does not wake a blocked `recv` there, so stopping could hang until the idle timeout. A short re-check poll fixes it, and a regression test covers it.
+- **Resets logged as server errors.** Clients that reset the connection are now recorded as closed by the client, with a `connection_reset` flag.
+
+### Running the automated tests
+
+```bash
+python -m unittest discover -s tests -v      # Windows: py -m unittest discover -s tests -v
+```
+
+Optional: `pip install -r requirements-dev.txt`, then `python -m pytest -q`. Full results: [docs/TESTING.md](docs/TESTING.md).
+
+No installation is needed. The tests add `src/` to the import path themselves. The suite starts real servers on free loopback ports and covers configuration, sanitization, detection, rate limiting, logging, reporting, every test-client scenario, concurrency, capacity limits, timeouts, graceful shutdown and the CLI. The two POSIX-signal CLI tests are skipped on Windows; a Windows-only Ctrl+Break test covers the same shutdown path there.
 
 ## Installation
 
@@ -151,14 +194,84 @@ $env:PYTHONPATH = "src"; py -m minihoneypot --help
 
 See [docs/setup-guide.md](docs/setup-guide.md) for a step-by-step walkthrough and troubleshooting.
 
-## Configuration
+## Usage
+
+To see everything at once, run the full demonstration. It starts the server, runs eight client scenarios, stops cleanly and writes a report:
+
+```bash
+python tools/demo.py --out reports/demo      # after installing
+```
+
+On Windows, `.\scripts\demo.ps1` does the same and creates the virtual environment first if it is missing.
+
+### Starting the server
+
+```bash
+minihoneypot serve                       # 127.0.0.1:2222 with defaults
+minihoneypot serve --port 2323 -v        # different port, show debug lines
+minihoneypot serve --repeat-threshold 3 --rate-limit 10
+```
+
+Try it by hand from a second terminal:
+
+```bash
+nc 127.0.0.1 2222          # Kali / Linux
+telnet 127.0.0.1 2222      # Windows (enable "Telnet Client" in Windows Features)
+```
+
+Press **Ctrl+C** to stop. The server closes open sessions, flushes the log and prints a summary.
+
+### Running the test client
+
+`tools/test_client.py` is a standalone script that uses only the standard library. It sends **synthetic** usernames to a honeypot you are running.
+
+```bash
+python tools/test_client.py --list                 # show scenarios
+python tools/test_client.py --scenario all         # every non-interactive scenario
+python tools/test_client.py -s oversized -s empty  # pick scenarios
+python tools/test_client.py --scenario shutdown    # then press Ctrl+C in the server window
+```
+
+| Scenario | Checks |
+| :-- | :-- |
+| `normal` | Banner shown, username accepted, access denied |
+| `multiple` | Several connections with different usernames |
+| `repeated-usernames` | The same username tried repeatedly |
+| `same-source` | A burst from one IP triggers the repeated-activity warning and then the rate limiter |
+| `invalid-input` | Control characters, ANSI escape codes, invalid UTF-8, Telnet bytes, shell syntax, `user:secret` |
+| `empty` | Empty and whitespace-only usernames |
+| `oversized` | A 5,000-byte line against a 512-byte limit, followed by a check that the server is still alive |
+| `timeout` | Connects and sends nothing, then confirms the server disconnects it |
+| `shutdown` | Interactive: holds a connection open while you stop the server, then confirms a clean close |
+
+Each scenario reports **PASS**, **FAIL** or **SKIP**. SKIP means the rate limiter refused the connection before the behaviour under test could run. That is expected if you run the suite repeatedly within one minute.
+
+### Generating reports
+
+```bash
+minihoneypot report                                         # text report of logs/events.jsonl
+minihoneypot report --output reports/report.md              # also save Markdown
+minihoneypot report --format json --output reports/report.json --quiet
+minihoneypot report --log-file "logs/events.jsonl*"         # include rotated logs
+minihoneypot report --bucket minute --top 5 --threshold 10  # finer timeline, shorter tables
+```
+
+The report contains a summary, the most frequent source IPs and usernames, repeated usernames, repeated connection attempts, activity grouped by minute/hour/day, input anomalies and suspicious-activity summaries. The `reports/` folder is git-ignored.
+
+Try it on the bundled sample log:
+
+```bash
+minihoneypot report --log-file examples/sample_events.jsonl
+```
+
+### Configuration
 
 Settings are applied in three layers, later ones winning:
 **built-in defaults → JSON config file (`--config`) → command-line flags.**
 Every value is validated at startup, and errors are reported clearly instead of crashing.
 
 | Setting (JSON key) | CLI flag | Default | Meaning |
-|---|---|---|---|
+| :-- | :-- | :-- | :-- |
 | `host` | `--host` | `127.0.0.1` | IP address to bind |
 | `port` | `--port` | `2222` | TCP port (`0` = let the OS choose) |
 | `allow_public_bind` | `--allow-public` | `false` | Required to bind to a non-loopback address |
@@ -178,75 +291,22 @@ Every value is validated at startup, and errors are reported clearly instead of 
 
 Example: `minihoneypot serve --config examples/config.example.json --port 2323`
 
-## Starting the server
-
-```bash
-minihoneypot serve                       # 127.0.0.1:2222 with defaults
-minihoneypot serve --port 2323 -v        # different port, show debug lines
-minihoneypot serve --repeat-threshold 3 --rate-limit 10
-```
-
-Try it by hand from a second terminal:
-
-```bash
-nc 127.0.0.1 2222          # Kali / Linux
-telnet 127.0.0.1 2222      # Windows (enable "Telnet Client" in Windows Features)
-```
-
-Press **Ctrl+C** to stop. The server closes open sessions, flushes the log and prints a summary.
-
-## Running the test client
-
-`tools/test_client.py` is a standalone script that uses only the standard library. It sends **synthetic** usernames to a honeypot you are running.
-
-```bash
-python tools/test_client.py --list                 # show scenarios
-python tools/test_client.py --scenario all         # every non-interactive scenario
-python tools/test_client.py -s oversized -s empty  # pick scenarios
-python tools/test_client.py --scenario shutdown    # then press Ctrl+C in the server window
-```
-
-| Scenario | Checks |
-|---|---|
-| `normal` | Banner shown, username accepted, access denied |
-| `multiple` | Several connections with different usernames |
-| `repeated-usernames` | The same username tried repeatedly |
-| `same-source` | A burst from one IP triggers the repeated-activity warning and then the rate limiter |
-| `invalid-input` | Control characters, ANSI escape codes, invalid UTF-8, Telnet bytes, shell syntax, `user:secret` |
-| `empty` | Empty and whitespace-only usernames |
-| `oversized` | A 5,000-byte line against a 512-byte limit, followed by a check that the server is still alive |
-| `timeout` | Connects and sends nothing, then confirms the server disconnects it |
-| `shutdown` | Interactive: holds a connection open while you stop the server, then confirms a clean close |
-
-Each scenario reports **PASS**, **FAIL** or **SKIP**. SKIP means the rate limiter refused the connection before the behaviour under test could run. That is expected if you run the suite repeatedly within one minute.
-
-## Generating reports
-
-```bash
-minihoneypot report                                         # text report of logs/events.jsonl
-minihoneypot report --output reports/report.md              # also save Markdown
-minihoneypot report --format json --output reports/report.json --quiet
-minihoneypot report --log-file "logs/events.jsonl*"         # include rotated logs
-minihoneypot report --bucket minute --top 5 --threshold 10  # finer timeline, shorter tables
-```
-
-The report contains a summary, the most frequent source IPs and usernames, repeated usernames, repeated connection attempts, activity grouped by minute/hour/day, input anomalies and suspicious-activity summaries. The `reports/` folder is git-ignored.
-
-Try it on the bundled sample log:
-
-```bash
-minihoneypot report --log-file examples/sample_events.jsonl
-```
-
 ## Sample output
 
 ![Rate limiter refusing connections, then a clean shutdown](docs/screenshots/rate-limit-and-clean-stop.png)
 
 *Rate limiting and graceful shutdown on Windows 11: 64 connections, 2 alerts, 11 refused, exit code 0.*
 
+![Report section listing input anomalies and a suspicious-activity summary](docs/screenshots/report.png)
+
+*Report generated from the same 64-connection run.*
+
 A complete Windows run (server console, client transcript and generated report) is in [`examples/demo-run/`](examples/demo-run/). Reproduce it with `python tools/demo.py --out reports/demo`.
 
 The excerpts below were captured from a real local run on Linux: the server started with default settings and `python tools/test_client.py --scenario all`. All data is synthetic and every connection comes from `127.0.0.1`. The resulting event log is included as [`examples/sample_events.jsonl`](examples/sample_events.jsonl).
+
+<details>
+<summary><b>Server, client, event and report excerpts</b></summary>
 
 **Server terminal (excerpt)**
 
@@ -333,15 +393,26 @@ SUSPICIOUS ACTIVITY SUMMARY
      - 5 malformed or oversized input(s)
 ```
 
-## Running the automated tests
+</details>
 
-```bash
-python -m unittest discover -s tests -v      # Windows: py -m unittest discover -s tests -v
+## Works with the Wazuh lab
+
+The [Wazuh SIEM Detection Lab](https://github.com/botzy2005/Wazuh-SIEM-Detection-Lab) is the next step for these logs. Its adapter converts MiniHoneypot events into a format that custom Wazuh rules can match.
+
+```mermaid
+flowchart LR
+    A["MiniHoneypot<br/>events.jsonl"] --> B["Adapter<br/>drops password-like fields"] --> C["Custom Wazuh rules<br/>offline engine"] --> D["Alert with level<br/>and MITRE technique"]
 ```
 
-Optional: `pip install -r requirements-dev.txt`, then `python -m pytest -q`. Full results: [docs/TESTING.md](docs/TESTING.md).
+| Honeypot activity | Wazuh rule | Level | Tested offline with |
+| :-- | :-- | :-- | :-- |
+| Any connection | 100100 | 3 | Real MiniHoneypot events |
+| Username attempt | 100101 | 6 | Real MiniHoneypot events |
+| Privileged or default username | 100102 | 10 | Synthetic events |
+| 8 or more attempts in 2 minutes | 100103 | 12 | Real MiniHoneypot events |
+| Later SSH login from the same address | 100104 | 14 | Synthetic events |
 
-No installation is needed. The tests add `src/` to the import path themselves. The suite starts real servers on free loopback ports and covers configuration, sanitization, detection, rate limiting, logging, reporting, every test-client scenario, concurrency, capacity limits, timeouts, graceful shutdown and the CLI. The two POSIX-signal CLI tests are skipped on Windows; a Windows-only Ctrl+Break test covers the same shutdown path there.
+These are **offline simulation** results. The integration has not been confirmed on a running Wazuh manager.
 
 ## Cybersecurity concepts explained
 
@@ -395,6 +466,15 @@ Read [docs/security.md](docs/security.md) before exposing the honeypot to any ne
 - Persistent detector state and allow-lists for known scanners
 - An `asyncio` server for higher concurrency
 - Docker image and a GitHub Actions CI matrix (Windows, Ubuntu, several Python versions)
+
+## Documentation
+
+| Document | Covers |
+| :-- | :-- |
+| [Architecture](docs/architecture.md) | Modules, threading, event schema, memory bounds |
+| [Setup guide](docs/setup-guide.md) | Step-by-step installation and troubleshooting |
+| [Security notes](docs/security.md) | Threat model, password handling, residual risks |
+| [Testing](docs/TESTING.md) | Test results, captured demo and bugs found |
 
 ## Project structure
 

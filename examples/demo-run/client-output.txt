@@ -1,0 +1,57 @@
+MiniHoneypot test client -> 127.0.0.1:49948  (synthetic data only)
+
+[RUN ] normal: one connection with a valid synthetic username
+       banner received: True
+       outcome: denied
+       round trip: 15 ms
+[PASS] normal
+
+[RUN ] timeout: connect and send nothing until the server times out
+  ... staying idle for up to 8s, waiting for the server to disconnect us
+       server closed idle connection: True
+       after 3.0s
+[PASS] timeout
+
+[RUN ] multiple: several connections with different usernames
+       testuser01: denied
+       lab-admin: denied
+       demo_guest: denied
+       svc-backup: denied
+       qa.tester: denied
+[PASS] multiple
+
+[RUN ] repeated-usernames: the same username tried repeatedly
+       attempt 1 with 'lab-admin': denied
+       attempt 2 with 'lab-admin': denied
+       attempt 3 with 'lab-admin': denied
+       attempt 4 with 'lab-admin': denied
+[PASS] repeated-usernames
+
+[RUN ] empty: empty and whitespace-only usernames
+       empty line: denied
+       whitespace only: denied
+[PASS] empty
+
+[RUN ] invalid-input: control chars, ANSI codes, bad UTF-8, shell syntax
+       control characters: denied
+       ANSI escape codes: denied
+       invalid UTF-8: denied
+       telnet negotiation: denied
+       shell metacharacters: denied
+       user:secret style: denied
+       liveness check after scenario: denied
+[PASS] invalid-input
+
+[RUN ] oversized: a single line far larger than the input limit
+       sent 5002 bytes in one line
+       outcome: denied
+       liveness check after scenario: denied
+[PASS] oversized
+
+[RUN ] same-source: a rapid burst of connections from one IP
+       15 rapid connections from this machine
+       answered normally: 8, refused by rate limiter: 7
+       the server console should show a repeated-activity WARNING
+[PASS] same-source
+
+Summary: 8 passed, 0 skipped, 0 failed (8 scenarios)

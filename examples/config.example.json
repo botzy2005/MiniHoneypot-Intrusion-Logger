@@ -1,0 +1,18 @@
+{
+  "host": "127.0.0.1",
+  "port": 2222,
+  "allow_public_bind": false,
+  "max_input_bytes": 512,
+  "max_username_length": 64,
+  "connection_timeout": 10.0,
+  "max_concurrent_connections": 50,
+  "rate_limit_enabled": true,
+  "rate_limit_max_connections": 30,
+  "rate_limit_window_seconds": 60.0,
+  "repeat_threshold": 5,
+  "repeat_window_seconds": 60.0,
+  "repeat_alert_cooldown_seconds": 60.0,
+  "log_file": "logs/events.jsonl",
+  "max_log_bytes": 10485760,
+  "log_backup_count": 3
+}

@@ -1,0 +1,96 @@
+MINIHONEYPOT - INTRUSION LOGGER
+--------------------------------------------
+Status:       RUNNING
+Host:         127.0.0.1
+Port:         49948
+Event log:    <output folder>/events.jsonl
+Rate limit:   30 conn / 60s per IP
+Repeat alert: 5 conn / 60s per IP
+Timeout:      3s   Max input: 512 bytes
+Passwords:    not requested; only the first username token is logged
+--------------------------------------------
+Press Ctrl+C to stop.
+
+08:06:25Z [INFO] Incoming connection received from 127.0.0.1:49949 (session 7699592f9b25)
+08:06:25Z [INFO] Username attempt recorded from 127.0.0.1: 'testuser01'
+08:06:25Z [INFO] Incoming connection received from 127.0.0.1:49950 (session 8ea97e686c70)
+08:06:28Z [INFO] Connection from 127.0.0.1 timed out waiting for a username
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49951 (session 4b9236392dd9)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'testuser01'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49952 (session 427c69da951c)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'lab-admin'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49953 (session 7d3a171e21af)
+08:06:28Z [WARNING] Repeated connection activity detected from 127.0.0.1 (at least 5 connections in 60s)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'demo_guest'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49954 (session e2dedd21b889)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'svc-backup'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49955 (session f7ad2f075d75)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'qa.tester'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49956 (session 77de4b364e12)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'lab-admin'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49957 (session eff3f0befff0)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'lab-admin'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49958 (session 7e1ad4eb2540)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'lab-admin'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49959 (session 5f7019aac8c0)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'lab-admin'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49960 (session 20d621864e06)
+08:06:28Z [INFO] Empty username submitted by 127.0.0.1
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49961 (session 92115ce24cbe)
+08:06:28Z [INFO] Empty username submitted by 127.0.0.1
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49962 (session 56d0fbe4d4c9)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'username'
+08:06:28Z [WARNING] Malformed or oversized input from 127.0.0.1 handled safely ['invalid_characters_removed']
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49963 (session d5501567801f)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'red-user'
+08:06:28Z [WARNING] Malformed or oversized input from 127.0.0.1 handled safely ['invalid_characters_removed']
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49964 (session cd77519605c8)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'bad-bytes'
+08:06:28Z [WARNING] Malformed or oversized input from 127.0.0.1 handled safely ['telnet_negotiation_removed', 'non_utf8_bytes', 'invalid_characters_removed']
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49965 (session 0d0066e73e39)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'telnet-user'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49966 (session 258eb7485240)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: '$(whoami);ls'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49967 (session bf1f078342ab)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'demo-user'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49968 (session bb9edb78332b)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'liveness-check'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49969 (session b5b984aaa497)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'
+08:06:28Z [WARNING] Malformed or oversized input from 127.0.0.1 handled safely ['oversized_input', 'truncated']
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49970 (session c264fd396c22)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'liveness-check'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49971 (session 12bd75c8ff9f)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'burst-00'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49972 (session 02be525bd912)
+08:06:28Z [INFO] Username attempt recorded from 127.0.0.1: 'burst-01'
+08:06:28Z [INFO] Incoming connection received from 127.0.0.1:49973 (session d4c31a0ccf97)
+08:06:29Z [INFO] Username attempt recorded from 127.0.0.1: 'burst-02'
+08:06:29Z [INFO] Incoming connection received from 127.0.0.1:49974 (session 85282bbbefc9)
+08:06:29Z [INFO] Username attempt recorded from 127.0.0.1: 'burst-03'
+08:06:29Z [INFO] Incoming connection received from 127.0.0.1:49975 (session c01f09462e06)
+08:06:29Z [INFO] Username attempt recorded from 127.0.0.1: 'burst-04'
+08:06:29Z [INFO] Incoming connection received from 127.0.0.1:49976 (session ea4b7dbf4f12)
+08:06:29Z [INFO] Username attempt recorded from 127.0.0.1: 'burst-05'
+08:06:29Z [INFO] Incoming connection received from 127.0.0.1:49977 (session 4de6a646e15c)
+08:06:29Z [INFO] Username attempt recorded from 127.0.0.1: 'burst-06'
+08:06:29Z [INFO] Incoming connection received from 127.0.0.1:49978 (session f38f3babbda2)
+08:06:29Z [INFO] Username attempt recorded from 127.0.0.1: 'burst-07'
+08:06:29Z [INFO] Incoming connection received from 127.0.0.1:49979 (session a56803b63054)
+08:06:29Z [WARNING] Rate limit exceeded by 127.0.0.1 - connection refused
+08:06:29Z [INFO] Incoming connection received from 127.0.0.1:49980 (session f200e908dda8)
+08:06:29Z [WARNING] Rate limit exceeded by 127.0.0.1 - connection refused
+08:06:29Z [INFO] Incoming connection received from 127.0.0.1:49981 (session cdd11bbb2624)
+08:06:29Z [WARNING] Rate limit exceeded by 127.0.0.1 - connection refused
+08:06:29Z [INFO] Incoming connection received from 127.0.0.1:49982 (session 7f13ba199978)
+08:06:29Z [WARNING] Rate limit exceeded by 127.0.0.1 - connection refused
+08:06:29Z [INFO] Incoming connection received from 127.0.0.1:49983 (session 789d9c51cd33)
+08:06:29Z [WARNING] Rate limit exceeded by 127.0.0.1 - connection refused
+08:06:29Z [INFO] Incoming connection received from 127.0.0.1:49984 (session ff2245757d26)
+08:06:29Z [WARNING] Rate limit exceeded by 127.0.0.1 - connection refused
+08:06:29Z [INFO] Incoming connection received from 127.0.0.1:49985 (session 9d69bde33762)
+08:06:29Z [WARNING] Rate limit exceeded by 127.0.0.1 - connection refused
+
+08:06:29Z [INFO] Shutdown requested
+08:06:29Z [INFO] Server stopped cleanly. connections=37 usernames=29 alerts=1 rate_limited=7 timeouts=1
+Status: STOPPED

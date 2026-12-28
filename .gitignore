@@ -1,0 +1,40 @@
+# --- Runtime data: never commit real honeypot logs or generated reports ---
+logs/*
+!logs/.gitkeep
+reports/*
+!reports/.gitkeep
+*.jsonl
+*.jsonl.*
+!examples/sample_events.jsonl
+
+# Local configuration (may contain your network details)
+config.json
+*.local.json
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# --- Secrets (defence in depth: this project should never have any) ---
+.env
+*.pem
+*.key

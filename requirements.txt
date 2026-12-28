@@ -1,0 +1,8 @@
+# MiniHoneypot has NO third-party runtime dependencies.
+# Everything it needs ships with the Python 3 standard library (3.9 or newer).
+#
+# The automated tests also use only the standard library (unittest):
+#     python -m unittest discover -s tests -v
+#
+# Optional: if you prefer pytest as a test runner, install it yourself:
+#     pip install pytest
